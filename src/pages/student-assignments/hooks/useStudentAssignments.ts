@@ -54,19 +54,15 @@ export function useStudentAssignments() {
         submissionsRes.json(),
       ])
 
-      // Filter assignments by student's class and batch
-      const filteredAssignments = assignmentsData.filter((a: Assignment) => {
-        // Must match student's class
-        if (a.classId !== user.classId) return false
-
-        // If assignment has a batchId, it must match student's batch
-        if (a.batchId && a.batchId !== user.batchId) return false
-
-        return true
-      })
-
       // Enrich with related data and submission status
-      const enriched: StudentAssignment[] = filteredAssignments.map(
+      // The backend's GET /assignments already scopes by the caller's
+      // classId and batchId, read fresh from the DB on every request.
+      // The old client-side filter compared against localStorage's
+      // cached copy of the user, written at login — stale the moment
+      // the teacher reassigns a student or recreates a batch. A client
+      // filter that can only remove rows the server deemed visible
+      // is a bug waiting to happen.
+      const enriched: StudentAssignment[] = assignmentsData.map(
         (assignment: Assignment) => {
           const subject = subjectsData.find(
             (s: any) => s.id === assignment.subjectId
