@@ -27,8 +27,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const storedToken = localStorage.getItem("token")
 
     if (storedUser && storedToken) {
+      // Restore from cache first so the UI renders without a spinner,
+      // then re-fetch. The cached user may be stale: the teacher can
+      // reassign a student's class or batch at any time, and the
+      // browser has no way to know until the next login.
       setUser(JSON.parse(storedUser))
       setToken(storedToken)
+
+      api
+        .get("/auth/me")
+        .then((res) => res.json())
+        .catch(() => null) // 401 / network: keep the cached session
+        .then((data) => {
+          if (!data) return
+          setUser(data.user)
+          localStorage.setItem("user", JSON.stringify(data.user))
+        })
     }
 
     setLoading(false)
